@@ -4,7 +4,7 @@ Konzolová aplikace pro sledování termínů zkoušek a úkolů, semestrální 
 
 Tým: Jan Páleník, Jan Dolejší, Danila Anikin, Petr Mrázek
 
-Hotovo: kostra projektu (Maven, uvítací obrazovka)
+Hotovo: kostra projektu, členové týmu a příspěvky
 
 ## Spuštění
 
