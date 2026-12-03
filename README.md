@@ -4,7 +4,7 @@ Konzolová aplikace pro sledování termínů zkoušek a úkolů, semestrální 
 
 Tým: Jan Páleník, Jan Dolejší, Danila Anikin, Petr Mrázek
 
-Hotovo: kostra projektu, zkoušky a osobní úkoly
+Hotovo: kostra projektu, zkoušky a osobní úkoly, členové týmu a příspěvky
 
 ## Spuštění
 
