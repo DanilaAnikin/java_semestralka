@@ -86,4 +86,52 @@ class EvidenceClenuTest {
         IllegalArgumentException chyba = assertThrows(IllegalArgumentException.class, () -> evidence.odstran(5));
         assertEquals("Člen s tímto číslem neexistuje.", chyba.getMessage());
     }
+
+    @Test
+    void obnovPridaClenaSDanymCislemAPosuneDalsiCislo() {
+        EvidenceClenu evidence = new EvidenceClenu();
+        ClenTymu paty = evidence.obnov(5, "  Klára  ");
+        ClenTymu druhy = evidence.obnov(2, "Tomáš");
+
+        assertEquals(5, paty.getCislo());
+        assertEquals("Klára", paty.getJmeno());
+        assertEquals(2, druhy.getCislo());
+        assertEquals(6, evidence.getDalsiCislo());
+        assertEquals(6, evidence.pridej("Eva").getCislo());
+    }
+
+    @Test
+    void obnovExistujiciCisloHodiVyjimku() {
+        EvidenceClenu evidence = new EvidenceClenu();
+        evidence.obnov(1, "Klára");
+
+        IllegalArgumentException chyba = assertThrows(
+                IllegalArgumentException.class,
+                () -> evidence.obnov(1, "Tomáš")
+        );
+        assertEquals("Člen #1 už existuje.", chyba.getMessage());
+    }
+
+    @Test
+    void nastavDalsiCisloZachovaMezeruAOdmitnePrilisMalouHodnotu() {
+        EvidenceClenu evidence = new EvidenceClenu();
+        IllegalArgumentException prazdnaChyba = assertThrows(
+                IllegalArgumentException.class,
+                () -> evidence.nastavDalsiCislo(0)
+        );
+        assertEquals("Další číslo člena musí být alespoň 1.", prazdnaChyba.getMessage());
+
+        evidence.obnov(1, "Klára");
+        evidence.obnov(3, "Eva");
+
+        IllegalArgumentException malaChyba = assertThrows(
+                IllegalArgumentException.class,
+                () -> evidence.nastavDalsiCislo(3)
+        );
+        assertEquals("Další číslo člena musí být alespoň 4.", malaChyba.getMessage());
+
+        evidence.nastavDalsiCislo(5);
+        assertEquals(5, evidence.getDalsiCislo());
+        assertEquals(5, evidence.pridej("Petr").getCislo());
+    }
 }

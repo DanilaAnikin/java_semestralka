@@ -2,6 +2,7 @@ package cz.vse.prehled.logika;
 
 import cz.vse.prehled.model.PracovniTym;
 
+import java.util.Collection;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -64,6 +65,41 @@ public class EvidenceTymu {
         return odstraneny;
     }
 
+    public PracovniTym obnov(String kod, String cil, Collection<Integer> cislaClenu) {
+        String normalizovany = normalizujKod(kod);
+        int poradi = poradiKodu(normalizovany);
+        if (tymy.containsKey(normalizovany)) {
+            throw new IllegalArgumentException("Tým " + normalizovany + " už existuje.");
+        }
+        PracovniTym tym = new PracovniTym(normalizovany, cil);
+        if (cislaClenu != null) {
+            for (Integer cislo : cislaClenu) {
+                if (cislo == null) {
+                    throw new IllegalArgumentException("Číslo člena je povinné.");
+                }
+                tym.pridejClena(cislo);
+            }
+        }
+        tymy.put(normalizovany, tym);
+        dalsiPoradi = Math.max(dalsiPoradi, poradi + 1);
+        return tym;
+    }
+
+    public int getDalsiPoradi() {
+        return dalsiPoradi;
+    }
+
+    public void nastavDalsiPoradi(int dalsiPoradi) {
+        int minimum = tymy.keySet().stream()
+                .mapToInt(EvidenceTymu::poradiKodu)
+                .max()
+                .orElse(0) + 1;
+        if (dalsiPoradi < minimum) {
+            throw new IllegalArgumentException("Další pořadí týmu musí být alespoň " + minimum + ".");
+        }
+        this.dalsiPoradi = dalsiPoradi;
+    }
+
     public static String generujKod(int poradi) {
         if (poradi <= 0) {
             throw new IllegalArgumentException("Pořadí týmu musí být kladné.");
@@ -76,6 +112,25 @@ public class EvidenceTymu {
             n /= 26;
         }
         return kod.reverse().toString();
+    }
+
+    public static int poradiKodu(String kod) {
+        if (kod == null || kod.isEmpty()) {
+            throw new IllegalArgumentException("Neplatný kód týmu.");
+        }
+        int vysledek = 0;
+        for (int i = 0; i < kod.length(); i++) {
+            char znak = kod.charAt(i);
+            if (znak < 'A' || znak > 'Z') {
+                throw new IllegalArgumentException("Neplatný kód týmu.");
+            }
+            try {
+                vysledek = Math.addExact(Math.multiplyExact(vysledek, 26), znak - 'A' + 1);
+            } catch (ArithmeticException e) {
+                throw new IllegalArgumentException("Neplatný kód týmu.");
+            }
+        }
+        return vysledek;
     }
 
     private static String normalizujKod(String kod) {
