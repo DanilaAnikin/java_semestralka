@@ -4,6 +4,7 @@ import cz.vse.prehled.model.PracovniTym;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
+import java.util.Set;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
@@ -92,5 +93,93 @@ class EvidenceTymuTest {
 
         evidenceTymu.odeberClenaZeVsechTymu(1);
         assertTrue(evidenceTymu.tymyClena(1).isEmpty());
+    }
+
+    @Test
+    void poradiKoduPrevedeKodyNaCisla() {
+        assertEquals(1, EvidenceTymu.poradiKodu("A"));
+        assertEquals(26, EvidenceTymu.poradiKodu("Z"));
+        assertEquals(27, EvidenceTymu.poradiKodu("AA"));
+        assertEquals(52, EvidenceTymu.poradiKodu("AZ"));
+        assertEquals(53, EvidenceTymu.poradiKodu("BA"));
+        assertEquals(703, EvidenceTymu.poradiKodu("AAA"));
+    }
+
+    @Test
+    void poradiKoduNeplatnyKodHodiVyjimku() {
+        for (String neplatny : List.of("", "a", "A1", "A ", "Á", "123")) {
+            IllegalArgumentException chyba = assertThrows(
+                    IllegalArgumentException.class,
+                    () -> EvidenceTymu.poradiKodu(neplatny)
+            );
+            assertEquals("Neplatný kód týmu.", chyba.getMessage());
+        }
+        IllegalArgumentException nullChyba = assertThrows(
+                IllegalArgumentException.class,
+                () -> EvidenceTymu.poradiKodu(null)
+        );
+        assertEquals("Neplatný kód týmu.", nullChyba.getMessage());
+    }
+
+    @Test
+    void poradiKoduAGenerujKodTvoriRoundTripProTisicKodu() {
+        for (int n = 1; n <= 1000; n++) {
+            assertEquals(n, EvidenceTymu.poradiKodu(EvidenceTymu.generujKod(n)));
+        }
+    }
+
+    @Test
+    void obnovPridaTymSClenyIBezClenuAPosuneDalsiPoradi() {
+        EvidenceTymu evidence = new EvidenceTymu();
+        PracovniTym d = evidence.obnov(" d ", "Webová prezentace", List.of(2, 1));
+        PracovniTym prazdny = evidence.obnov("A", "Bez členů", List.of());
+
+        assertEquals("D", d.getKod());
+        assertEquals(Set.of(1, 2), d.getCislaClenu());
+        assertEquals("A", prazdny.getKod());
+        assertTrue(prazdny.getCislaClenu().isEmpty());
+        assertEquals(5, evidence.getDalsiPoradi());
+        assertEquals("E", evidence.vytvor("Nový tým").getKod());
+    }
+
+    @Test
+    void obnovDuplicitniKodNeboClenHodiVyjimku() {
+        EvidenceTymu evidence = new EvidenceTymu();
+        evidence.obnov("A", "Projekt A", List.of(1));
+
+        IllegalArgumentException duplicitniTym = assertThrows(
+                IllegalArgumentException.class,
+                () -> evidence.obnov("a", "Jiný cíl", List.of())
+        );
+        assertEquals("Tým A už existuje.", duplicitniTym.getMessage());
+
+        IllegalArgumentException duplicitniClen = assertThrows(
+                IllegalArgumentException.class,
+                () -> evidence.obnov("B", "Projekt B", List.of(1, 1))
+        );
+        assertEquals("Člen #1 už v týmu B je.", duplicitniClen.getMessage());
+        assertThrows(IllegalArgumentException.class, () -> evidence.najdi("B"));
+    }
+
+    @Test
+    void nastavDalsiPoradiNastaviCitacAOdmitnePrilisMalouHodnotu() {
+        EvidenceTymu evidence = new EvidenceTymu();
+        IllegalArgumentException prazdnaChyba = assertThrows(
+                IllegalArgumentException.class,
+                () -> evidence.nastavDalsiPoradi(0)
+        );
+        assertEquals("Další pořadí týmu musí být alespoň 1.", prazdnaChyba.getMessage());
+
+        evidence.obnov("C", "Projekt C", List.of());
+
+        IllegalArgumentException malaChyba = assertThrows(
+                IllegalArgumentException.class,
+                () -> evidence.nastavDalsiPoradi(3)
+        );
+        assertEquals("Další pořadí týmu musí být alespoň 4.", malaChyba.getMessage());
+
+        evidence.nastavDalsiPoradi(6);
+        assertEquals(6, evidence.getDalsiPoradi());
+        assertEquals("F", evidence.vytvor("Další").getKod());
     }
 }
