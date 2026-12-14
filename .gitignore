@@ -1,6 +1,7 @@
 target/
 out/
-data/
+/prehled.txt
+*.tmp
 
 .idea/
 *.iml
