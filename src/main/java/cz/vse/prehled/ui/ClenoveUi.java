@@ -1,6 +1,8 @@
 package cz.vse.prehled.ui;
 
+import cz.vse.prehled.data.Ukladani;
 import cz.vse.prehled.logika.EvidenceClenu;
+import cz.vse.prehled.logika.EvidencePolozek;
 import cz.vse.prehled.logika.EvidenceTymu;
 import cz.vse.prehled.model.ClenTymu;
 import cz.vse.prehled.model.PracovniTym;
@@ -15,7 +17,14 @@ public final class ClenoveUi {
     private ClenoveUi() {
     }
 
-    public static void spust(Scanner scanner, PrintStream out, EvidenceClenu evidenceClenu, EvidenceTymu evidenceTymu) {
+    public static void spust(
+            Scanner scanner,
+            PrintStream out,
+            EvidenceClenu evidenceClenu,
+            EvidenceTymu evidenceTymu,
+            EvidencePolozek evidencePolozek,
+            Ukladani ukladani
+    ) {
         while (true) {
             out.println();
             out.println("Členové týmu:");
@@ -41,11 +50,11 @@ public final class ClenoveUi {
                 return;
             }
             if (vstup.equals("1")) {
-                pridejClena(scanner, out, evidenceClenu);
+                pridejClena(scanner, out, evidenceClenu, ukladani);
             } else if (vstup.equals("2")) {
-                odstranClena(scanner, out, evidenceClenu, evidenceTymu);
+                odstranClena(scanner, out, evidenceClenu, evidenceTymu, evidencePolozek, ukladani);
             } else if (vstup.equals("3")) {
-                TymyUi.spust(scanner, out, evidenceClenu, evidenceTymu);
+                TymyUi.spust(scanner, out, evidenceClenu, evidenceTymu, ukladani);
             } else {
                 out.println("Zadej číslo 0–3.");
             }
@@ -80,7 +89,12 @@ public final class ClenoveUi {
         return clen + " [" + kody + "]";
     }
 
-    private static void pridejClena(Scanner scanner, PrintStream out, EvidenceClenu evidenceClenu) {
+    private static void pridejClena(
+            Scanner scanner,
+            PrintStream out,
+            EvidenceClenu evidenceClenu,
+            Ukladani ukladani
+    ) {
         while (true) {
             out.print("Jméno nového člena > ");
             if (!scanner.hasNextLine()) {
@@ -89,7 +103,7 @@ public final class ClenoveUi {
             String jmeno = scanner.nextLine();
             try {
                 ClenTymu novy = evidenceClenu.pridej(jmeno);
-                out.println("Člen přidán: " + novy);
+                ukladani.ulozAOznam(out, "Člen přidán: " + novy);
                 return;
             } catch (IllegalArgumentException e) {
                 out.println(e.getMessage());
@@ -101,7 +115,9 @@ public final class ClenoveUi {
             Scanner scanner,
             PrintStream out,
             EvidenceClenu evidenceClenu,
-            EvidenceTymu evidenceTymu
+            EvidenceTymu evidenceTymu,
+            EvidencePolozek evidencePolozek,
+            Ukladani ukladani
     ) {
         if (evidenceClenu.getVsichni().isEmpty()) {
             out.println("Není koho odstranit.");
@@ -130,6 +146,10 @@ public final class ClenoveUi {
                 out.println(e.getMessage());
                 continue;
             }
+            if (evidencePolozek.jeClenVyuzity(cislo)) {
+                out.println("Člena nelze odstranit, je odpovědný za týmový úkol nebo má příspěvky.");
+                return;
+            }
             List<PracovniTym> aktivniTymy = evidenceTymu.tymyClena(cislo);
             if (!aktivniTymy.isEmpty()) {
                 String kody = aktivniTymy.stream()
@@ -144,7 +164,7 @@ public final class ClenoveUi {
                 evidenceTymu.odeberClenaZeVsechTymu(cislo);
             }
             ClenTymu odstraneny = evidenceClenu.odstran(cislo);
-            out.println("Člen odstraněn: " + odstraneny);
+            ukladani.ulozAOznam(out, "Člen odstraněn: " + odstraneny);
             return;
         }
     }

@@ -1,5 +1,6 @@
 package cz.vse.prehled.ui;
 
+import cz.vse.prehled.data.Ukladani;
 import cz.vse.prehled.logika.EvidenceClenu;
 import cz.vse.prehled.logika.EvidenceTymu;
 import cz.vse.prehled.model.ClenTymu;
@@ -15,7 +16,13 @@ public final class TymyUi {
     private TymyUi() {
     }
 
-    public static void spust(Scanner scanner, PrintStream out, EvidenceClenu evidenceClenu, EvidenceTymu evidenceTymu) {
+    public static void spust(
+            Scanner scanner,
+            PrintStream out,
+            EvidenceClenu evidenceClenu,
+            EvidenceTymu evidenceTymu,
+            Ukladani ukladani
+    ) {
         while (true) {
             out.println();
             out.println("Týmy:");
@@ -41,18 +48,24 @@ public final class TymyUi {
                 return;
             }
             if (vstup.equals("1")) {
-                vytvorTym(scanner, out, evidenceClenu, evidenceTymu);
+                vytvorTym(scanner, out, evidenceClenu, evidenceTymu, ukladani);
             } else if (vstup.equals("2")) {
-                upravClenyTymu(scanner, out, evidenceClenu, evidenceTymu);
+                upravClenyTymu(scanner, out, evidenceClenu, evidenceTymu, ukladani);
             } else if (vstup.equals("3")) {
-                odstranTym(scanner, out, evidenceClenu, evidenceTymu);
+                odstranTym(scanner, out, evidenceClenu, evidenceTymu, ukladani);
             } else {
                 out.println("Zadej číslo 0–3.");
             }
         }
     }
 
-    private static void vytvorTym(Scanner scanner, PrintStream out, EvidenceClenu evidenceClenu, EvidenceTymu evidenceTymu) {
+    private static void vytvorTym(
+            Scanner scanner,
+            PrintStream out,
+            EvidenceClenu evidenceClenu,
+            EvidenceTymu evidenceTymu,
+            Ukladani ukladani
+    ) {
         PracovniTym novyTym;
         while (true) {
             out.print("Cíl nového týmu > ");
@@ -62,7 +75,7 @@ public final class TymyUi {
             String cil = scanner.nextLine();
             try {
                 novyTym = evidenceTymu.vytvor(cil);
-                out.println("Tým vytvořen: " + novyTym);
+                ukladani.ulozAOznam(out, "Tým vytvořen: " + novyTym);
                 break;
             } catch (IllegalArgumentException e) {
                 out.println(e.getMessage());
@@ -73,11 +86,17 @@ public final class TymyUi {
             return;
         }
         if (ClenoveUi.potvrd(scanner, out, "Chceš do týmu rovnou přidat členy?")) {
-            pridejClenyDoTymu(scanner, out, evidenceClenu, evidenceTymu, novyTym);
+            pridejClenyDoTymu(scanner, out, evidenceClenu, evidenceTymu, novyTym, ukladani);
         }
     }
 
-    private static void upravClenyTymu(Scanner scanner, PrintStream out, EvidenceClenu evidenceClenu, EvidenceTymu evidenceTymu) {
+    private static void upravClenyTymu(
+            Scanner scanner,
+            PrintStream out,
+            EvidenceClenu evidenceClenu,
+            EvidenceTymu evidenceTymu,
+            Ukladani ukladani
+    ) {
         if (evidenceTymu.getVsichni().isEmpty()) {
             out.println("Neexistuje žádný tým.");
             return;
@@ -99,7 +118,7 @@ public final class TymyUi {
                 out.println(e.getMessage());
             }
         }
-        upravClenyKonkretnihoTymu(scanner, out, evidenceClenu, evidenceTymu, tym);
+        upravClenyKonkretnihoTymu(scanner, out, evidenceClenu, evidenceTymu, tym, ukladani);
     }
 
     private static void upravClenyKonkretnihoTymu(
@@ -107,7 +126,8 @@ public final class TymyUi {
             PrintStream out,
             EvidenceClenu evidenceClenu,
             EvidenceTymu evidenceTymu,
-            PracovniTym tym
+            PracovniTym tym,
+            Ukladani ukladani
     ) {
         while (true) {
             out.println();
@@ -125,9 +145,9 @@ public final class TymyUi {
                 return;
             }
             if (vstup.equals("1")) {
-                pridejClenyDoTymu(scanner, out, evidenceClenu, evidenceTymu, tym);
+                pridejClenyDoTymu(scanner, out, evidenceClenu, evidenceTymu, tym, ukladani);
             } else if (vstup.equals("2")) {
-                odeberClenaZTymu(scanner, out, evidenceTymu, tym);
+                odeberClenaZTymu(scanner, out, evidenceTymu, tym, ukladani);
             } else {
                 out.println("Zadej číslo 0–2.");
             }
@@ -139,7 +159,8 @@ public final class TymyUi {
             PrintStream out,
             EvidenceClenu evidenceClenu,
             EvidenceTymu evidenceTymu,
-            PracovniTym tym
+            PracovniTym tym,
+            Ukladani ukladani
     ) {
         List<ClenTymu> vsichni = evidenceClenu.getVsichni();
         if (vsichni.isEmpty()) {
@@ -169,7 +190,7 @@ public final class TymyUi {
             try {
                 evidenceTymu.pridejClena(tym.getKod(), cislo, evidenceClenu);
                 ClenTymu clen = evidenceClenu.najdi(cislo);
-                out.println("Člen " + clen + " přidán do týmu " + tym.getKod() + ".");
+                ukladani.ulozAOznam(out, "Člen " + clen + " přidán do týmu " + tym.getKod() + ".");
             } catch (IllegalArgumentException e) {
                 out.println(e.getMessage());
             }
@@ -180,7 +201,8 @@ public final class TymyUi {
             Scanner scanner,
             PrintStream out,
             EvidenceTymu evidenceTymu,
-            PracovniTym tym
+            PracovniTym tym,
+            Ukladani ukladani
     ) {
         if (tym.getCislaClenu().isEmpty()) {
             out.println("V týmu nejsou žádní členové.");
@@ -204,7 +226,7 @@ public final class TymyUi {
             }
             try {
                 evidenceTymu.odeberClena(tym.getKod(), cislo);
-                out.println("Člen #" + cislo + " odebrán z týmu " + tym.getKod() + ".");
+                ukladani.ulozAOznam(out, "Člen #" + cislo + " odebrán z týmu " + tym.getKod() + ".");
                 return;
             } catch (IllegalArgumentException e) {
                 out.println(e.getMessage());
@@ -212,7 +234,13 @@ public final class TymyUi {
         }
     }
 
-    private static void odstranTym(Scanner scanner, PrintStream out, EvidenceClenu evidenceClenu, EvidenceTymu evidenceTymu) {
+    private static void odstranTym(
+            Scanner scanner,
+            PrintStream out,
+            EvidenceClenu evidenceClenu,
+            EvidenceTymu evidenceTymu,
+            Ukladani ukladani
+    ) {
         if (evidenceTymu.getVsichni().isEmpty()) {
             out.println("Není co odstranit.");
             return;
@@ -241,7 +269,7 @@ public final class TymyUi {
                 }
             }
             PracovniTym odstraneny = evidenceTymu.odstran(tym.getKod());
-            out.println("Tým odstraněn: " + odstraneny);
+            ukladani.ulozAOznam(out, "Tým odstraněn: " + odstraneny);
             return;
         }
     }
