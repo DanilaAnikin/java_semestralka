@@ -2,6 +2,7 @@ package cz.vse.prehled.logika;
 
 import cz.vse.prehled.model.ClenTymu;
 import cz.vse.prehled.model.OsobniUkol;
+import cz.vse.prehled.model.Prispevek;
 import cz.vse.prehled.model.StudijniPolozka;
 import cz.vse.prehled.model.TymovyUkol;
 import cz.vse.prehled.model.Zkouska;
@@ -10,8 +11,12 @@ import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
+import java.util.function.Predicate;
 
 public class EvidencePolozek {
+
+    private static final Comparator<StudijniPolozka> PODLE_TERMINU =
+            Comparator.comparing(StudijniPolozka::getTermin).thenComparingInt(StudijniPolozka::getCislo);
 
     private final List<StudijniPolozka> polozky = new ArrayList<>();
     private int dalsiCislo = 1;
@@ -41,9 +46,58 @@ public class EvidencePolozek {
                 .orElseThrow(() -> new IllegalArgumentException("Položka s tímto číslem neexistuje."));
     }
 
+    public TymovyUkol najdiOtevrenyTymovyUkol(int cislo) {
+        StudijniPolozka polozka = najdi(cislo);
+        if (!(polozka instanceof TymovyUkol ukol)) {
+            throw new IllegalArgumentException("Položka #" + polozka.getCislo() + " není týmový úkol.");
+        }
+        if (ukol.isHotova()) {
+            throw new IllegalArgumentException("Úkol #" + ukol.getCislo() + " je už hotový.");
+        }
+        return ukol;
+    }
+
+    public StudijniPolozka oznacHotovou(int cislo) {
+        StudijniPolozka polozka = najdi(cislo);
+        if (polozka.isHotova()) {
+            throw new IllegalArgumentException("Položka už je hotová.");
+        }
+        polozka.oznacJakoHotovou();
+        return polozka;
+    }
+
+    public Prispevek pridejPrispevek(int cisloUkolu, ClenTymu autor, LocalDate datum, String popis) {
+        TymovyUkol ukol = najdiOtevrenyTymovyUkol(cisloUkolu);
+        Prispevek prispevek = new Prispevek(autor, datum, orizni(popis));
+        ukol.pridejPrispevek(prispevek);
+        return prispevek;
+    }
+
     public List<StudijniPolozka> getVsechny() {
         return polozky.stream()
                 .sorted(Comparator.comparingInt(StudijniPolozka::getCislo))
+                .toList();
+    }
+
+    public List<StudijniPolozka> getOtevrene() {
+        return vyber(polozka -> !polozka.isHotova());
+    }
+
+    public List<StudijniPolozka> getHotove() {
+        return vyber(StudijniPolozka::isHotova);
+    }
+
+    public List<TymovyUkol> getOtevreneTymoveUkoly() {
+        return getOtevrene().stream()
+                .filter(TymovyUkol.class::isInstance)
+                .map(TymovyUkol.class::cast)
+                .toList();
+    }
+
+    private List<StudijniPolozka> vyber(Predicate<StudijniPolozka> podminka) {
+        return polozky.stream()
+                .filter(podminka)
+                .sorted(PODLE_TERMINU)
                 .toList();
     }
 
