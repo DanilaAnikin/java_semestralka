@@ -94,6 +94,43 @@ public class EvidencePolozek {
                 .toList();
     }
 
+    public boolean jeClenVyuzity(int cisloClena) {
+        return polozky.stream()
+                .filter(TymovyUkol.class::isInstance)
+                .map(TymovyUkol.class::cast)
+                .anyMatch(ukol -> ukol.getOdpovedny().getCislo() == cisloClena
+                        || ukol.getPrispevky().stream()
+                        .anyMatch(prispevek -> prispevek.getAutor().getCislo() == cisloClena));
+    }
+
+    public void obnov(StudijniPolozka polozka) {
+        if (polozka == null) {
+            throw new IllegalArgumentException("Položka je povinná.");
+        }
+        boolean existuje = polozky.stream()
+                .anyMatch(existujici -> existujici.getCislo() == polozka.getCislo());
+        if (existuje) {
+            throw new IllegalArgumentException("Položka #" + polozka.getCislo() + " už existuje.");
+        }
+        polozky.add(polozka);
+        dalsiCislo = Math.max(dalsiCislo, polozka.getCislo() + 1);
+    }
+
+    public int getDalsiCislo() {
+        return dalsiCislo;
+    }
+
+    public void nastavDalsiCislo(int dalsiCislo) {
+        int minimum = polozky.stream()
+                .mapToInt(StudijniPolozka::getCislo)
+                .max()
+                .orElse(0) + 1;
+        if (dalsiCislo < minimum) {
+            throw new IllegalArgumentException("Další číslo položky musí být alespoň " + minimum + ".");
+        }
+        this.dalsiCislo = dalsiCislo;
+    }
+
     private List<StudijniPolozka> vyber(Predicate<StudijniPolozka> podminka) {
         return polozky.stream()
                 .filter(podminka)

@@ -446,4 +446,232 @@ class EvidencePolozekTest {
         assertThrows(UnsupportedOperationException.class, () -> evidence.getHotove().remove(0));
         assertThrows(UnsupportedOperationException.class, () -> evidence.getOtevreneTymoveUkoly().add(ukol));
     }
+
+    @Test
+    void clenOdpovednyZaOtevrenyTymovyUkolJeVyuzity() {
+        EvidencePolozek evidence = new EvidencePolozek();
+        evidence.pridejTymovyUkol("Prezentace", dnes, klara);
+
+        assertTrue(evidence.jeClenVyuzity(1));
+    }
+
+    @Test
+    void clenOdpovednyZaHotovyTymovyUkolJeVyuzity() {
+        EvidencePolozek evidence = new EvidencePolozek();
+        evidence.pridejTymovyUkol("Prezentace", dnes, klara);
+        evidence.oznacHotovou(1);
+
+        assertTrue(evidence.jeClenVyuzity(1));
+    }
+
+    @Test
+    void autorPrispevkuJeVyuzityIKdyzZaUkolNeodpovida() {
+        EvidencePolozek evidence = new EvidencePolozek();
+        ClenTymu tomas = new ClenTymu(2, "Tomáš");
+        evidence.pridejTymovyUkol("Prezentace", dnes, klara);
+        evidence.pridejPrispevek(1, tomas, dnes, "Podklady.");
+
+        assertTrue(evidence.jeClenVyuzity(2));
+    }
+
+    @Test
+    void autorPrispevkuHotovehoUkoluJeVyuzity() {
+        EvidencePolozek evidence = new EvidencePolozek();
+        ClenTymu eva = new ClenTymu(3, "Eva");
+        evidence.pridejTymovyUkol("Analýza", dnes, klara);
+        evidence.pridejPrispevek(1, eva, dnes, "Požadavky.");
+        evidence.oznacHotovou(1);
+
+        assertTrue(evidence.jeClenVyuzity(3));
+    }
+
+    @Test
+    void clenBezUkoluAPrispevkuNeniVyuzity() {
+        EvidencePolozek evidence = new EvidencePolozek();
+        evidence.pridejTymovyUkol("Prezentace", dnes, klara);
+        evidence.pridejPrispevek(1, klara, dnes, "Osnova.");
+
+        assertFalse(evidence.jeClenVyuzity(2));
+        assertFalse(evidence.jeClenVyuzity(99));
+    }
+
+    @Test
+    void vPrazdneEvidenciNeniNikdoVyuzity() {
+        EvidencePolozek evidence = new EvidencePolozek();
+
+        assertFalse(evidence.jeClenVyuzity(1));
+    }
+
+    @Test
+    void zkouskaAOsobniUkolClenaNevyuzivaji() {
+        EvidencePolozek evidence = new EvidencePolozek();
+        evidence.pridejZkousku("Matematika", dnes);
+        evidence.pridejOsobniUkol("Esej", dnes);
+
+        assertFalse(evidence.jeClenVyuzity(1));
+    }
+
+    @Test
+    void jeClenVyuzityPorovnavaPodleCislaClenaNePodleObjektu() {
+        EvidencePolozek evidence = new EvidencePolozek();
+        evidence.pridejTymovyUkol("Prezentace", dnes, klara);
+
+        assertTrue(evidence.jeClenVyuzity(new ClenTymu(1, "Jiná instance").getCislo()));
+    }
+
+    @Test
+    void obnovPridaPolozkuSJejimCislemAPosuneCitac() {
+        EvidencePolozek evidence = new EvidencePolozek();
+        Zkouska zkouska = new Zkouska(5, "Matematika", dnes);
+
+        evidence.obnov(zkouska);
+
+        assertSame(zkouska, evidence.najdi(5));
+        assertEquals(List.of(zkouska), evidence.getVsechny());
+        assertEquals(6, evidence.getDalsiCislo());
+        assertEquals(6, evidence.pridejOsobniUkol("Esej", dnes).getCislo());
+    }
+
+    @Test
+    void obnovPolozkySNizsimCislemCitacNezmensi() {
+        EvidencePolozek evidence = new EvidencePolozek();
+        evidence.obnov(new Zkouska(5, "Matematika", dnes));
+
+        evidence.obnov(new OsobniUkol(2, "Esej", dnes));
+
+        assertEquals(6, evidence.getDalsiCislo());
+    }
+
+    @Test
+    void obnovenePolozkyJsouSerazenePodleCislaAPriShodeTerminuPodleCisla() {
+        EvidencePolozek evidence = new EvidencePolozek();
+        Zkouska paty = new Zkouska(5, "Pátá", dnes);
+        OsobniUkol treti = new OsobniUkol(3, "Třetí", dnes);
+        TymovyUkol prvni = new TymovyUkol(1, "První", dnes.plusDays(1), klara);
+
+        evidence.obnov(paty);
+        evidence.obnov(treti);
+        evidence.obnov(prvni);
+
+        assertEquals(List.of(prvni, treti, paty), evidence.getVsechny());
+        assertEquals(List.of(treti, paty, prvni), evidence.getOtevrene());
+    }
+
+    @Test
+    void obnovHotovePolozkyJiZachovaVHistorii() {
+        EvidencePolozek evidence = new EvidencePolozek();
+        Zkouska hotova = new Zkouska(1, "Matematika", dnes);
+        hotova.oznacJakoHotovou();
+
+        evidence.obnov(hotova);
+
+        assertEquals(List.of(hotova), evidence.getHotove());
+        assertTrue(evidence.getOtevrene().isEmpty());
+    }
+
+    @Test
+    void obnovTymovehoUkoluSPrispevkyZachovaVyuzitiClena() {
+        EvidencePolozek evidence = new EvidencePolozek();
+        ClenTymu eva = new ClenTymu(3, "Eva");
+        TymovyUkol ukol = new TymovyUkol(6, "Analýza", dnes, klara);
+        ukol.pridejPrispevek(new Prispevek(eva, dnes, "Požadavky."));
+
+        evidence.obnov(ukol);
+
+        assertTrue(evidence.jeClenVyuzity(1));
+        assertTrue(evidence.jeClenVyuzity(3));
+        assertSame(ukol, evidence.najdiOtevrenyTymovyUkol(6));
+    }
+
+    @Test
+    void obnovNullHodiVyjimku() {
+        EvidencePolozek evidence = new EvidencePolozek();
+
+        IllegalArgumentException chyba = assertThrows(IllegalArgumentException.class,
+                () -> evidence.obnov(null));
+
+        assertEquals("Položka je povinná.", chyba.getMessage());
+        assertTrue(evidence.getVsechny().isEmpty());
+    }
+
+    @Test
+    void obnovExistujiciCisloHodiVyjimkuANezmeniEvidenci() {
+        EvidencePolozek evidence = new EvidencePolozek();
+        Zkouska puvodni = new Zkouska(3, "Matematika", dnes);
+        evidence.obnov(puvodni);
+
+        IllegalArgumentException chyba = assertThrows(IllegalArgumentException.class,
+                () -> evidence.obnov(new OsobniUkol(3, "Esej", dnes)));
+
+        assertEquals("Položka #3 už existuje.", chyba.getMessage());
+        assertEquals(List.of(puvodni), evidence.getVsechny());
+        assertEquals(4, evidence.getDalsiCislo());
+    }
+
+    @Test
+    void obnovCislaKteryUzPridelilaEvidenceHodiVyjimku() {
+        EvidencePolozek evidence = new EvidencePolozek();
+        evidence.pridejZkousku("Matematika", dnes);
+
+        IllegalArgumentException chyba = assertThrows(IllegalArgumentException.class,
+                () -> evidence.obnov(new Zkouska(1, "Jiná", dnes)));
+
+        assertEquals("Položka #1 už existuje.", chyba.getMessage());
+    }
+
+    @Test
+    void novaEvidenceMaDalsiCisloJedna() {
+        EvidencePolozek evidence = new EvidencePolozek();
+
+        assertEquals(1, evidence.getDalsiCislo());
+    }
+
+    @Test
+    void dalsiCisloSeZvysujeUspesnymPridanimAChybouSeNemeni() {
+        EvidencePolozek evidence = new EvidencePolozek();
+
+        evidence.pridejZkousku("Matematika", dnes);
+        assertEquals(2, evidence.getDalsiCislo());
+
+        assertThrows(IllegalArgumentException.class, () -> evidence.pridejZkousku(" ", dnes));
+        assertEquals(2, evidence.getDalsiCislo());
+    }
+
+    @Test
+    void nastavDalsiCisloVPrazdneEvidenciOdmitneNulu() {
+        EvidencePolozek evidence = new EvidencePolozek();
+
+        IllegalArgumentException chyba = assertThrows(IllegalArgumentException.class,
+                () -> evidence.nastavDalsiCislo(0));
+
+        assertEquals("Další číslo položky musí být alespoň 1.", chyba.getMessage());
+        assertEquals(1, evidence.getDalsiCislo());
+    }
+
+    @Test
+    void nastavDalsiCisloOdmitneHodnotuMensiNezNejvyssiCisloPlusJedna() {
+        EvidencePolozek evidence = new EvidencePolozek();
+        evidence.obnov(new Zkouska(1, "Matematika", dnes));
+        evidence.obnov(new OsobniUkol(3, "Esej", dnes));
+
+        IllegalArgumentException chyba = assertThrows(IllegalArgumentException.class,
+                () -> evidence.nastavDalsiCislo(3));
+
+        assertEquals("Další číslo položky musí být alespoň 4.", chyba.getMessage());
+        assertEquals(4, evidence.getDalsiCislo());
+    }
+
+    @Test
+    void nastavDalsiCisloPrijmeMinimumAZachovaMezeruPoSmazanychCislech() {
+        EvidencePolozek evidence = new EvidencePolozek();
+        evidence.obnov(new Zkouska(1, "Matematika", dnes));
+        evidence.obnov(new OsobniUkol(3, "Esej", dnes));
+
+        evidence.nastavDalsiCislo(4);
+        assertEquals(4, evidence.getDalsiCislo());
+
+        evidence.nastavDalsiCislo(7);
+        assertEquals(7, evidence.getDalsiCislo());
+        assertEquals(7, evidence.pridejZkousku("Fyzika", dnes).getCislo());
+    }
 }
