@@ -1,5 +1,8 @@
 package cz.vse.prehled;
 
+import cz.vse.prehled.logika.EvidenceClenu;
+import cz.vse.prehled.logika.EvidenceTymu;
+import cz.vse.prehled.ui.ClenoveUi;
 import cz.vse.prehled.ui.Menu;
 
 import java.time.LocalDate;
@@ -9,6 +12,8 @@ public class Main {
 
     public static void main(String[] args) {
         Scanner scanner = new Scanner(System.in);
+        EvidenceClenu evidenceClenu = new EvidenceClenu();
+        EvidenceTymu evidenceTymu = new EvidenceTymu();
         System.out.println(Menu.uvitani(LocalDate.now()));
         while (true) {
             System.out.println();
@@ -28,7 +33,11 @@ public class Main {
                 System.out.println("Na shledanou.");
                 return;
             }
-            System.out.println("Tahle volba zatím není hotová.");
+            if (volba == 3) {
+                ClenoveUi.spust(scanner, System.out, evidenceClenu, evidenceTymu);
+            } else {
+                System.out.println("Tahle volba zatím není hotová.");
+            }
         }
     }
 }
