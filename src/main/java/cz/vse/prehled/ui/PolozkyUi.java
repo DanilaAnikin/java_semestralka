@@ -69,4 +69,22 @@ public final class PolozkyUi {
         }
         ukladani.ulozAOznam(out, "Termín uložen: " + polozka);
     }
+
+    public static void oznacHotove(
+            Scanner scanner,
+            PrintStream out,
+            EvidencePolozek polozky,
+            Ukladani ukladani
+    ) {
+        if (polozky.getOtevrene().isEmpty()) {
+            out.println("Žádná otevřená položka.");
+            return;
+        }
+        Optional<StudijniPolozka> polozka = Vstup.vyber(
+                scanner, out, "Číslo položky (0 pro zpět)", polozky::oznacHotovou);
+        if (polozka.isEmpty()) {
+            return;
+        }
+        ukladani.ulozAOznam(out, "Položka #" + polozka.get().getCislo() + " přesunuta do historie hotových.");
+    }
 }

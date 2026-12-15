@@ -19,6 +19,7 @@ import java.util.Scanner;
 import java.util.concurrent.atomic.AtomicInteger;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertInstanceOf;
 import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertTrue;
@@ -121,6 +122,47 @@ class PolozkyUiTest {
         PolozkyUi.pridejTermin(vstup("1", "Zkouška"), out, polozky, clenove, ukladani);
 
         assertTrue(polozky.getVsechny().isEmpty());
+        assertEquals(0, pocetUlozeni.get());
+    }
+
+    @Test
+    void oznacHotoveOpraviNeexistujiciAUzHotovouPolozkuAUlozi() {
+        polozky.pridejZkousku("Hotová zkouška", dnes.minusDays(1));
+        polozky.oznacHotovou(1);
+        polozky.pridejOsobniUkol("Domácí úloha", dnes.plusDays(2));
+
+        PolozkyUi.oznacHotove(vstup("abc", "99", "1", "2"), out, polozky, ukladani);
+
+        String text = text();
+        assertTrue(text.contains("Zadej platné číslo."));
+        assertTrue(text.contains("Položka s tímto číslem neexistuje."));
+        assertTrue(text.contains("Položka už je hotová."));
+        assertTrue(text.contains("Položka #2 přesunuta do historie hotových."));
+        assertTrue(polozky.najdi(2).isHotova());
+        assertEquals(1, pocetUlozeni.get());
+    }
+
+    @Test
+    void oznacHotoveBezOtevrenychPolozekVypiseZpravu() {
+        PolozkyUi.oznacHotove(vstup("1"), out, polozky, ukladani);
+
+        polozky.pridejZkousku("Hotová zkouška", dnes);
+        polozky.oznacHotovou(1);
+        PolozkyUi.oznacHotove(vstup("1"), out, polozky, ukladani);
+
+        String text = text();
+        assertEquals(2, text.split("Žádná otevřená položka\\.", -1).length - 1);
+        assertEquals(0, pocetUlozeni.get());
+    }
+
+    @Test
+    void oznacHotoveSNulouNeboKoncemVstupuNicNezmeni() {
+        polozky.pridejZkousku("Programování v Javě", dnes.plusDays(3));
+
+        PolozkyUi.oznacHotove(vstup("0"), out, polozky, ukladani);
+        PolozkyUi.oznacHotove(new Scanner(""), out, polozky, ukladani);
+
+        assertFalse(polozky.najdi(1).isHotova());
         assertEquals(0, pocetUlozeni.get());
     }
 
