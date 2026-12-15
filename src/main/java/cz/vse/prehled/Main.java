@@ -1,6 +1,7 @@
 package cz.vse.prehled;
 
 import cz.vse.prehled.logika.EvidenceClenu;
+import cz.vse.prehled.logika.EvidencePolozek;
 import cz.vse.prehled.logika.EvidenceTymu;
 import cz.vse.prehled.ui.ClenoveUi;
 import cz.vse.prehled.ui.Menu;
@@ -34,7 +35,7 @@ public class Main {
                 return;
             }
             if (volba == 3) {
-                ClenoveUi.spust(scanner, System.out, evidenceClenu, evidenceTymu);
+                ClenoveUi.spust(scanner, System.out, evidenceClenu, evidenceTymu, new EvidencePolozek(), () -> { });
             } else {
                 System.out.println("Tahle volba zatím není hotová.");
             }
